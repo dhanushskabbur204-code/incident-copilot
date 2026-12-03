@@ -1,0 +1,222 @@
+{
+  "logs": [
+    {
+      "id": "LOG-101",
+      "service": "order-service",
+      "level": "ERROR",
+      "timestamp": "2026-12-03T10:14:22Z",
+      "message": "com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=47)",
+      "stack_trace": "java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30000ms\n\tat com.zaxxer.hikari.pool.HikariPool.createTimeoutException(HikariPool.java:696)\n\tat com.acme.orders.repository.OrderRepository.findPendingWithLock(OrderRepository.java:84)",
+      "tags": ["java", "spring-boot", "hikaricp", "postgresql", "connection-pool"]
+    },
+    {
+      "id": "LOG-102",
+      "service": "payment-service",
+      "level": "ERROR",
+      "timestamp": "2026-12-03T09:42:11Z",
+      "message": "io.lettuce.core.RedisCommandTimeoutException: Command timed out after 500 millisecond(s) on key session:cart:checkout",
+      "stack_trace": "io.lettuce.core.RedisCommandTimeoutException: Command timed out after 500 millisecond(s)\n\tat com.acme.payments.cache.IdempotencyStore.checkAndSet(IdempotencyStore.java:57)",
+      "tags": ["java", "redis", "lettuce", "timeout", "idempotency"]
+    },
+    {
+      "id": "LOG-103",
+      "service": "auth-gateway",
+      "level": "ERROR",
+      "timestamp": "2026-12-03T08:15:05Z",
+      "message": "io.jsonwebtoken.security.SignatureException: JWT signature does not match locally computed signature. kid=key-2026-12 not found in JWKS cache",
+      "stack_trace": "io.jsonwebtoken.security.SignatureException: JWT signature does not match\n\tat com.acme.auth.jwt.JwksKeyResolver.resolveSigningKey(JwksKeyResolver.java:42)",
+      "tags": ["java", "jwt", "jwks", "auth", "401"]
+    },
+    {
+      "id": "LOG-104",
+      "service": "notification-worker",
+      "level": "CRITICAL",
+      "timestamp": "2026-12-03T07:50:19Z",
+      "message": "Kafka consumer group 'notif-dispatch-v2' rebalance loop: CommitFailedException: Commit cannot be completed since the group has already rebalanced",
+      "stack_trace": "org.apache.kafka.clients.consumer.CommitFailedException: Commit cannot be completed\n\tat com.acme.notif.consumer.EmailBatchListener.onMessages(EmailBatchListener.java:112)",
+      "tags": ["kafka", "consumer-lag", "rebalance", "max-poll-interval"]
+    },
+    {
+      "id": "LOG-105",
+      "service": "ml-feature-api",
+      "level": "ERROR",
+      "timestamp": "2026-12-03T06:33:44Z",
+      "message": "fastapi.exceptions.ResponseValidationError / MemoryError: Worker PID 4182 killed by OOMKiller (RSS=4.02GB > limit=4GB) while loading batch embeddings",
+      "stack_trace": "MemoryError: Unable to allocate 1.48 GiB for an array with shape (40000, 9600)\n\tat app/services/embedding_batcher.py:63 in compute_dense_matrix",
+      "tags": ["python", "fastapi", "oom", "memory", "embeddings"]
+    },
+    {
+      "id": "LOG-106",
+      "service": "inventory-service",
+      "level": "ERROR",
+      "timestamp": "2026-12-03T05:19:02Z",
+      "message": "org.springframework.dao.CannotAcquireLockException: ERROR: deadlock detected; Process 912 waits for ShareLock on transaction 881204; Process 918 waits for ShareLock on transaction 881201",
+      "stack_trace": "org.postgresql.util.PSQLException: ERROR: deadlock detected\n\tat com.acme.inventory.service.StockReservationService.reserveBatch(StockReservationService.java:71)",
+      "tags": ["java", "postgresql", "deadlock", "transaction", "lock-order"]
+    },
+    {
+      "id": "LOG-107",
+      "service": "search-indexer",
+      "level": "ERROR",
+      "timestamp": "2026-12-03T04:08:55Z",
+      "message": "httpx.ReadTimeout: Upstream vector DB Qdrant timed out after 2.0s during bulk upsert (batch_size=2500)",
+      "stack_trace": "httpx.ReadTimeout: timed out\n\tat app/workers/qdrant_sync.py:98 in flush_documents",
+      "tags": ["python", "httpx", "qdrant", "timeout", "batch-size"]
+    },
+    {
+      "id": "LOG-108",
+      "service": "order-service",
+      "level": "WARN",
+      "timestamp": "2026-12-03T10:12:00Z",
+      "message": "Slow query alert: OrderRepository.findPendingWithLock took 18420ms; holding EntityManager transaction across external RestClient call",
+      "stack_trace": "WARN @Transactional boundary spans external shipping-quote HTTP call in OrderCheckoutFacade.java:103",
+      "tags": ["java", "spring-boot", "transactional", "hikaricp", "slow-query"]
+    }
+  ],
+  "commits": [
+    {
+      "sha": "COMMIT-a4f91c2",
+      "service": "order-service",
+      "author": "priya.nair",
+      "timestamp": "2026-12-03T09:55:00Z",
+      "title": "feat(orders): call shipping-quote API inside checkout transaction",
+      "diff_summary": "Added @Transactional on OrderCheckoutFacade.placeOrder() wrapping both OrderRepository.findPendingWithLock() and synchronous RestClient call to shipping-quote-service (timeout 25s). DB connection stays pinned for entire HTTP call.",
+      "files_changed": ["OrderCheckoutFacade.java", "OrderRepository.java"]
+    },
+    {
+      "sha": "COMMIT-b7c20e8",
+      "service": "payment-service",
+      "author": "alex.chen",
+      "timestamp": "2026-12-03T09:10:00Z",
+      "title": "perf(payments): lower Redis command timeout from 2000ms to 500ms and switch KEYS scan",
+      "diff_summary": "Changed lettuce timeout to 500ms and replaced SCAN cursor with blocking KEYS session:cart:* inside IdempotencyStore.checkAndSet(), blocking single-threaded Redis event loop.",
+      "files_changed": ["IdempotencyStore.java", "application-prod.yml"]
+    },
+    {
+      "sha": "COMMIT-c91d83a",
+      "service": "auth-gateway",
+      "author": "sara.khan",
+      "timestamp": "2026-12-03T08:00:00Z",
+      "title": "security(auth): enable automated hourly JWKS key rotation",
+      "diff_summary": "Rotated primary RSA signing key to kid=key-2026-12 in identity-provider, but JwksKeyResolver.java caches JWKS indefinitely with @Cacheable without TTL or unknown-kid cache eviction.",
+      "files_changed": ["JwksKeyResolver.java", "SecurityConfig.java"]
+    },
+    {
+      "sha": "COMMIT-d30e44f",
+      "service": "notification-worker",
+      "author": "rohit.verma",
+      "timestamp": "2026-12-03T07:20:00Z",
+      "title": "feat(notif): increase Kafka max.poll.records from 50 to 1000",
+      "diff_summary": "Increased max.poll.records=1000 while keeping max.poll.interval.ms=300000 and synchronous SMTP calls per record (~450ms each -> 450s total > 300s), triggering consumer group rebalance storms.",
+      "files_changed": ["KafkaConsumerConfig.java", "EmailBatchListener.java"]
+    },
+    {
+      "sha": "COMMIT-e52a19b",
+      "service": "ml-feature-api",
+      "author": "maya.patel",
+      "timestamp": "2026-12-03T06:05:00Z",
+      "title": "feat(ml): materialize full dense similarity matrix in memory for batch scoring",
+      "diff_summary": "Replaced chunked generator in embedding_batcher.py with np.zeros((40000, 9600), dtype=float64) materialized eagerly per FastAPI request, exceeding 4GB container memory limit.",
+      "files_changed": ["app/services/embedding_batcher.py"]
+    },
+    {
+      "sha": "COMMIT-f88c71d",
+      "service": "inventory-service",
+      "author": "david.kim",
+      "timestamp": "2026-12-03T04:50:00Z",
+      "title": "fix(inventory): support multi-SKU cart reservation in StockReservationService",
+      "diff_summary": "Iterates request.getItems() in client-supplied order and executes SELECT ... FOR UPDATE without sorting SKU IDs canonically, causing opposite lock acquisition orders and PostgreSQL deadlocks.",
+      "files_changed": ["StockReservationService.java"]
+    },
+    {
+      "sha": "COMMIT-g12b90e",
+      "service": "search-indexer",
+      "author": "elena.rossi",
+      "timestamp": "2026-12-03T03:45:00Z",
+      "title": "chore(search): raise Qdrant upsert batch size to 2500 with 2s HTTP timeout",
+      "diff_summary": "Increased upsert batch_size from 200 to 2500 vectors in qdrant_sync.py while keeping httpx client read timeout at 2.0s.",
+      "files_changed": ["app/workers/qdrant_sync.py"]
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "RB-01",
+      "title": "HikariCP Connection Pool Exhaustion in Spring Boot",
+      "service": "order-service",
+      "symptoms": ["SQLTransientConnectionException", "HikariPool", "Connection is not available", "waiting="],
+      "root_cause_pattern": "Database connections are held open across slow external HTTP/RPC calls inside @Transactional methods or unclosed streams.",
+      "remediation_steps": [
+        "1. Move external HTTP/RestClient calls (e.g., shipping-quote) OUTSIDE the @Transactional boundary so DB connections return to HikariPool immediately.",
+        "2. Inspect recent commits modifying @Transactional or Repository lock queries; revert or split transaction scope.",
+        "3. Temporarily verify spring.datasource.hikari.leak-detection-threshold=5000 in staging to catch unclosed connections."
+      ]
+    },
+    {
+      "id": "RB-02",
+      "title": "Redis Latency Spike & Lettuce Command Timeout",
+      "service": "payment-service",
+      "symptoms": ["RedisCommandTimeoutException", "Command timed out", "KEYS"],
+      "root_cause_pattern": "Blocking O(N) Redis commands (KEYS, SMEMBERS on huge sets) or overly aggressive client timeouts stall Redis single-threaded execution.",
+      "remediation_steps": [
+        "1. Replace blocking KEYS calls with non-blocking SCAN with COUNT=100 or hash-tagged key lookups.",
+        "2. Restore Lettuce command timeout to >= 1500ms with bounded retry/circuit breaker.",
+        "3. Check Redis SLOWLOG GET 10 to confirm no O(N) commands remain in production."
+      ]
+    },
+    {
+      "id": "RB-03",
+      "title": "JWT Signature Failure After JWKS Key Rotation",
+      "service": "auth-gateway",
+      "symptoms": ["SignatureException", "JWT signature", "kid", "JWKS", "401"],
+      "root_cause_pattern": "Service caches public JWKS keys indefinitely without TTL or cache-miss refresh when a new key ID (kid) appears.",
+      "remediation_steps": [
+        "1. Update JwksKeyResolver to refresh JWKS automatically when an unknown kid is encountered (rate-limited to once per 30s) and add a 15-minute cache TTL.",
+        "2. Trigger immediate cache invalidation or rolling restart on auth-gateway pods to pick up key-2026-12."
+      ]
+    },
+    {
+      "id": "RB-04",
+      "title": "Kafka Consumer Rebalance Loop & CommitFailedException",
+      "service": "notification-worker",
+      "symptoms": ["CommitFailedException", "rebalanced", "max.poll.records", "consumer group"],
+      "root_cause_pattern": "Batch processing duration exceeds max.poll.interval.ms because max.poll.records is too large relative to per-message I/O latency.",
+      "remediation_steps": [
+        "1. Reduce max.poll.records back to 50-100 or parallelize SMTP dispatch via bounded async worker pool.",
+        "2. Ensure processing time per poll batch stays well below max.poll.interval.ms (300000ms)."
+      ]
+    },
+    {
+      "id": "RB-05",
+      "title": "Python FastAPI Worker OOMKilled on Large Matrix Allocation",
+      "service": "ml-feature-api",
+      "symptoms": ["MemoryError", "OOMKiller", "Unable to allocate", "embedding_batcher"],
+      "root_cause_pattern": "Eager allocation of large dense float64 NumPy matrices exceeds container memory limits.",
+      "remediation_steps": [
+        "1. Stream or chunk similarity computations in mini-batches (e.g., batch_size=512) using float32 instead of float64.",
+        "2. Add request payload size validation (max_items) and memory guardrails before allocation."
+      ]
+    },
+    {
+      "id": "RB-06",
+      "title": "PostgreSQL Deadlock on Multi-Row Batch Reservations",
+      "service": "inventory-service",
+      "symptoms": ["CannotAcquireLockException", "deadlock detected", "ShareLock", "FOR UPDATE"],
+      "root_cause_pattern": "Concurrent transactions acquire row locks in inconsistent order because input IDs are not sorted prior to SELECT ... FOR UPDATE.",
+      "remediation_steps": [
+        "1. Sort SKU IDs deterministically (e.g., sorted by skuId ascending) before acquiring row-level locks in StockReservationService.",
+        "2. Add bounded retry with exponential backoff on transient CannotAcquireLockException."
+      ]
+    },
+    {
+      "id": "RB-07",
+      "title": "Qdrant Vector Upsert ReadTimeout",
+      "service": "search-indexer",
+      "symptoms": ["httpx.ReadTimeout", "Qdrant", "upsert", "batch_size"],
+      "root_cause_pattern": "Oversized vector upsert payloads exceed the HTTP client read timeout.",
+      "remediation_steps": [
+        "1. Reduce Qdrant upsert batch_size to 200-300 vectors per request.",
+        "2. Increase httpx read timeout to 10.0s with retry on transient ReadTimeout."
+      ]
+    }
+  ]
+}

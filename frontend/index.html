@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IncidentCopilot — Agentic Root-Cause Investigator</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #121826;
+      --panel-alt: #182032;
+      --border: #263147;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 24, 38, 0.92);
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      display: grid; place-items: center; font-weight: 800; color: #0b0f19;
+    }
+    .subtitle { color: var(--muted); font-size: 13px; }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--panel-alt); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft); color: var(--accent); border-color: var(--accent);
+    }
+    main { max-width: 1280px; margin: 24px auto; padding: 0 24px 48px; }
+    .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 20px; }
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px;
+    }
+    h2, h3 { margin: 0 0 12px; font-size: 16px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    select, input, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-family: inherit; font-size: 13px;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 150px; resize: vertical; }
+    .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    .btn {
+      background: var(--accent); color: #07111e; border: none;
+      border-radius: 8px; padding: 10px 16px; font-weight: 700;
+      cursor: pointer; font-size: 13px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--panel-alt); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; border: 1px solid transparent;
+    }
+    .badge-ok { background: rgba(52, 211, 153, 0.14); color: var(--green); border-color: rgba(52, 211, 153, 0.3); }
+    .badge-warn { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.3); }
+    .badge-info { background: var(--accent-soft); color: var(--accent); border-color: rgba(56, 189, 248, 0.3); }
+    .badge-purple { background: rgba(167, 139, 250, 0.14); color: var(--purple); border-color: rgba(167, 139, 250, 0.3); }
+    .steps-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .step-item {
+      background: var(--panel-alt); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 13px;
+    }
+    .step-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .muted { color: var(--muted); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .kpi-val { font-size: 24px; font-weight: 800; color: var(--accent); }
+    .kpi-lbl { font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .hidden { display: none; }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; overflow-x: auto; font-size: 12px; margin: 8px 0 0;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">IC</div>
+    <div>
+      <div style="font-weight: 700; font-size: 16px;">IncidentCopilot</div>
+      <div class="subtitle">Agentic Root-Cause Analysis &bull; Hybrid BM25 + Vector RAG &bull; Java Gateway + Python AI Engine</div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('investigate', this)">Investigate (Live SSE)</button>
+    <button class="tab-btn" onclick="switchTab('evals', this)">AI Eval Benchmark</button>
+    <button class="tab-btn" onclick="switchTab('gateway', this)">Java Gateway &amp; Telemetry</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: INVESTIGATE -->
+  <section id="tab-investigate">
+    <div class="grid">
+      <div class="card">
+        <h2>1. Incoming Incident Alert</h2>
+        <label for="sampleSelect">Load Sample Production Incident</label>
+        <select id="sampleSelect" onchange="applySample()"></select>
+
+        <div style="margin-top: 12px;">
+          <label for="serviceInput">Service Name (optional — auto-detected if blank)</label>
+          <input id="serviceInput" placeholder="e.g. order-service, payment-service, ml-feature-api" />
+        </div>
+
+        <div style="margin-top: 12px;">
+          <label for="logInput">Raw Log / Stack Trace (PII &amp; secrets automatically redacted before AI layer)</label>
+          <textarea id="logInput"></textarea>
+        </div>
+
+        <div class="row">
+          <button id="runBtn" class="btn" onclick="runStreamingInvestigation()">Run Live Agent Investigation</button>
+          <button class="btn btn-secondary" onclick="runViaJavaGateway()">Dispatch via Java Gateway (:8080)</button>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="bypassCache" style="width:auto;" /> Bypass Cache
+          </label>
+        </div>
+
+        <div id="redactionBox" class="hidden" style="margin-top: 16px;">
+          <h3>Guardrail: Redacted Payload Sent to Reasoning Layer</h3>
+          <div id="redactionMeta" style="margin-bottom: 6px;"></div>
+          <pre id="redactedText"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Agentic Execution Trace &amp; Grounded RCA</h2>
+        <div id="statusBar" class="muted" style="font-size: 13px;">Select a sample or paste a stack trace to begin.</div>
+        <div id="stepsList" class="steps-list"></div>
+
+        <div id="rcaPanel" class="hidden" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0;">Root Cause Analysis Report</h3>
+            <div id="rcaBadges"></div>
+          </div>
+          <p id="rcaSummary" style="font-size: 13.5px; margin: 10px 0;"></p>
+          <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px;" id="rcaRefs"></div>
+          <h3>Recommended Remediation Steps</h3>
+          <ul id="remediationList" style="margin: 6px 0 14px 18px; padding: 0; font-size: 13px;"></ul>
+          <h3>Hybrid Retrieval Evidence (BM25 + Vector RRF)</h3>
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Service</th><th>BM25</th><th>Vector</th><th>Rerank</th></tr></thead>
+            <tbody id="evidenceTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: EVALS -->
+  <section id="tab-evals" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 14px;">
+        <div>
+          <h2 style="margin:0;">Automated AI Evaluation Suite</h2>
+          <div class="muted" style="font-size:13px;">Measures Top-1 Commit Recall, Runbook Accuracy, PII Redaction, Citation Faithfulness, and Latency across golden production incidents.</div>
+        </div>
+        <button id="evalBtn" class="btn" onclick="runEvalSuite()">Run Benchmark Suite</button>
+      </div>
+      <div id="evalKpis" class="kpi-grid"></div>
+      <table>
+        <thead>
+          <tr><th>Case</th><th>Title</th><th>Commit</th><th>Runbook</th><th>Exception</th><th>PII</th><th>Faithfulness</th><th>Latency</th></tr>
+        </thead>
+        <tbody id="evalTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: GATEWAY & TELEMETRY -->
+  <section id="tab-gateway" class="hidden">
+    <div class="grid">
+      <div class="card">
+        <h2>Python AI Engine Cache &amp; Index Telemetry</h2>
+        <button class="btn btn-secondary" onclick="loadTelemetry()" style="margin-bottom: 12px;">Refresh Metrics</button>
+        <pre id="pyMetrics">Click Refresh Metrics...</pre>
+      </div>
+      <div class="card">
+        <h2>Java Incident Gateway (:8080) Tracked Incidents</h2>
+        <button class="btn btn-secondary" onclick="loadGatewayIncidents()" style="margin-bottom: 12px;">Fetch Java Gateway Incidents</button>
+        <pre id="javaIncidents">Start java-gateway on port 8080 and click Fetch...</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  let samples = [];
+
+  async function init() {
+    try {
+      const res = await fetch('/api/v1/samples');
+      samples = await res.json();
+      const sel = document.getElementById('sampleSelect');
+      samples.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${s.case_id}: ${s.title}`;
+        sel.appendChild(opt);
+      });
+      applySample();
+    } catch (e) {
+      document.getElementById('statusBar').textContent = 'Could not load sample incidents.';
+    }
+  }
+
+  function applySample() {
+    const idx = document.getElementById('sampleSelect').value;
+    const item = samples[idx];
+    if (!item) return;
+    document.getElementById('serviceInput').value = item.service;
+    document.getElementById('logInput').value = item.raw_log;
+  }
+
+  function switchTab(name, btn) {
+    ['investigate', 'evals', 'gateway'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (name === 'gateway') { loadTelemetry(); loadGatewayIncidents(); }
+  }
+
+  async function runStreamingInvestigation() {
+    const rawLog = document.getElementById('logInput').value.trim();
+    const service = document.getElementById('serviceInput').value.trim() || null;
+    const bypassCache = document.getElementById('bypassCache').checked;
+    if (!rawLog) return;
+
+    const btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    document.getElementById('stepsList').innerHTML = '';
+    document.getElementById('rcaPanel').classList.add('hidden');
+    document.getElementById('redactionBox').classList.add('hidden');
+    document.getElementById('statusBar').textContent = 'Streaming live agent investigation steps...';
+
+    try {
+      const response = await fetch('/api/v1/investigate/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service, raw_log: rawLog, bypass_cache: bypassCache })
+      });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split('\n\n');
+        buffer = blocks.pop();
+        for (const block of blocks) {
+          const lines = block.split('\n');
+          const evLine = lines.find(l => l.startsWith('event: '));
+          const dataLine = lines.find(l => l.startsWith('data: '));
+          if (!evLine || !dataLine) continue;
+          const ev = evLine.slice(7).trim();
+          const data = JSON.parse(dataLine.slice(6));
+          if (ev === 'step') appendStep(data);
+          if (ev === 'complete') renderFinalReport(data);
+        }
+      }
+    } catch (err) {
+      document.getElementById('statusBar').textContent = 'Error: ' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function appendStep(step) {
+    const cls = step.status === 'warning' ? 'badge-warn' : step.status === 'cached' ? 'badge-purple' : 'badge-ok';
+    const div = document.createElement('div');
+    div.className = 'step-item';
+    div.innerHTML = `
+      <div class="step-head">
+        <strong>Step ${step.step_number}: <span class="mono">${step.name}</span></strong>
+        <span><span class="badge ${cls}">${step.status}</span> <span class="muted mono">${step.duration_ms}ms</span></span>
+      </div>
+      <div class="muted">${step.summary}</div>
+    `;
+    document.getElementById('stepsList').appendChild(div);
+  }
+
+  function renderFinalReport(data) {
+    const r = data.report;
+    document.getElementById('statusBar').textContent =
+      `Completed ${r.incident_id} in ${data.total_latency_ms}ms | Cache Hit: ${data.cache_hit} | Est. Cost: $${data.estimated_cost_usd}`;
+
+    document.getElementById('redactionBox').classList.remove('hidden');
+    document.getElementById('redactionMeta').innerHTML =
+      `<span class="badge ${data.redaction.findings_count ? 'badge-warn' : 'badge-ok'}">` +
+      `${data.redaction.findings_count} secret(s)/PII scrubbed (${data.redaction.categories.join(', ') || 'clean'})</span>`;
+    document.getElementById('redactedText').textContent = data.redaction.redacted_text;
+
+    document.getElementById('rcaPanel').classList.remove('hidden');
+    document.getElementById('rcaBadges').innerHTML = `
+      <span class="badge badge-info">${r.severity}</span>
+      <span class="badge badge-ok">Confidence ${Math.round(r.confidence * 100)}%</span>
+      <span class="badge badge-purple">Faithfulness ${Math.round(data.citation_verification.faithfulness_score * 100)}%</span>
+    `;
+    document.getElementById('rcaSummary').textContent = r.root_cause_summary;
+    document.getElementById('rcaRefs').innerHTML = `
+      <span class="badge badge-warn">Suspect Commit: ${r.suspect_commit || 'N/A'}</span>
+      <span class="badge badge-info">Runbook: ${r.matched_runbook || 'N/A'}</span>
+      ${r.citations.map(c => `<span class="badge badge-ok">Verified Citation: ${c}</span>`).join('')}
+    `;
+
+    const ul = document.getElementById('remediationList');
+    ul.innerHTML = '';
+    r.remediation_steps.forEach(s => {
+      const li = document.createElement('li');
+      li.textContent = s;
+      ul.appendChild(li);
+    });
+
+    const tbody = document.getElementById('evidenceTable');
+    tbody.innerHTML = '';
+    data.retrieved_evidence.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="mono">${item.doc_id}</td>
+        <td>${item.doc_type}</td>
+        <td class="mono">${item.service}</td>
+        <td class="mono">${item.bm25_score}</td>
+        <td class="mono">${item.vector_score}</td>
+        <td class="mono">${item.rerank_score}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function runViaJavaGateway() {
+    const rawLog = document.getElementById('logInput').value.trim();
+    const service = document.getElementById('serviceInput').value.trim() || null;
+    try {
+      const res = await fetch('http://localhost:8080/api/incidents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service, raw_log: rawLog })
+      });
+      const data = await res.json();
+      document.getElementById('statusBar').textContent =
+        `Java Gateway tracked ${data.incident.id} (deduplicated=${data.deduplicated}, occurrences=${data.incident.occurrence_count}, status=${data.incident.status})`;
+      if (data.incident.ai_analysis && data.incident.ai_analysis.report) {
+        document.getElementById('stepsList').innerHTML = '';
+        data.incident.ai_analysis.steps.forEach(appendStep);
+        renderFinalReport(data.incident.ai_analysis);
+      }
+    } catch (err) {
+      document.getElementById('statusBar').textContent =
+        'Java Gateway (:8080) unreachable — start java-gateway or use direct streaming.';
+    }
+  }
+
+  async function runEvalSuite() {
+    const btn = document.getElementById('evalBtn');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/v1/evals/run', { method: 'POST' });
+      const ev = await res.json();
+      document.getElementById('evalKpis').innerHTML = `
+        <div class="kpi"><div class="kpi-val">${Math.round(ev.commit_top1_accuracy * 100)}%</div><div class="kpi-lbl">Commit Top-1 Accuracy</div></div>
+        <div class="kpi"><div class="kpi-val">${Math.round(ev.runbook_top1_accuracy * 100)}%</div><div class="kpi-lbl">Runbook Top-1 Accuracy</div></div>
+        <div class="kpi"><div class="kpi-val">${Math.round(ev.pii_redaction_rate * 100)}%</div><div class="kpi-lbl">PII Redaction Rate</div></div>
+        <div class="kpi"><div class="kpi-val">${Math.round(ev.avg_citation_faithfulness * 100)}%</div><div class="kpi-lbl">Citation Faithfulness</div></div>
+        <div class="kpi"><div class="kpi-val">${ev.p95_latency_ms}ms</div><div class="kpi-lbl">P95 Latency</div></div>
+      `;
+      const tbody = document.getElementById('evalTable');
+      tbody.innerHTML = '';
+      ev.results.forEach(r => {
+        const mark = ok => ok ? '<span class="badge badge-ok">PASS</span>' : '<span class="badge badge-warn">MISS</span>';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="mono">${r.case_id}</td>
+          <td>${r.title}</td>
+          <td>${mark(r.commit_match)} <span class="mono">${r.predicted_commit}</span></td>
+          <td>${mark(r.runbook_match)} <span class="mono">${r.predicted_runbook}</span></td>
+          <td>${mark(r.exception_match)}</td>
+          <td>${mark(r.pii_redacted_ok)}</td>
+          <td class="mono">${r.faithfulness_score}</td>
+          <td class="mono">${r.latency_ms}ms</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function loadTelemetry() {
+    const res = await fetch('/api/v1/metrics');
+    document.getElementById('pyMetrics').textContent = JSON.stringify(await res.json(), null, 2);
+  }
+
+  async function loadGatewayIncidents() {
+    try {
+      const res = await fetch('http://localhost:8080/api/incidents');
+      document.getElementById('javaIncidents').textContent = JSON.stringify(await res.json(), null, 2);
+    } catch (e) {
+      document.getElementById('javaIncidents').textContent = 'Java Gateway not running on http://localhost:8080';
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>

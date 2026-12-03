@@ -1,0 +1,40 @@
+name: IncidentCopilot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-ai-engine-and-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        working-directory: ai-engine
+        run: pip install -r requirements.txt
+      - name: Run unit & FastAPI integration tests
+        working-directory: ai-engine
+        run: pytest -v
+      - name: Run automated AI benchmark evals
+        working-directory: ai-engine
+        run: python -m evals.run_evals
+
+  java-gateway:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Compile and run Java Gateway unit tests
+        working-directory: java-gateway
+        run: |
+          mkdir -p out
+          javac -d out src/main/java/com/incidentcopilot/gateway/*.java src/test/java/com/incidentcopilot/gateway/*.java
+          java -ea -cp out com.incidentcopilot.gateway.GatewaySelfTest

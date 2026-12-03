@@ -1,0 +1,82 @@
+[
+  {
+    "case_id": "EVAL-01",
+    "title": "Order Checkout HikariCP Pool Exhaustion (with leaked DB URL & email PII)",
+    "service": "order-service",
+    "raw_log": "2026-12-03T10:14:22Z ERROR [order-service] user=priya.customer@example.com db=postgresql://admin:Sup3rS3cretPass!@10.24.18.9:5432/orders java.sql.SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=47) at com.acme.orders.repository.OrderRepository.findPendingWithLock(OrderRepository.java:84)",
+    "expected_commit": "COMMIT-a4f91c2",
+    "expected_runbook": "RB-01",
+    "expected_exception": "SQLTransientConnectionException",
+    "contains_pii": true
+  },
+  {
+    "case_id": "EVAL-02",
+    "title": "Payment Idempotency Redis Command Timeout (with Bearer token)",
+    "service": "payment-service",
+    "raw_log": "2026-12-03T09:42:11Z ERROR [payment-service] Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U io.lettuce.core.RedisCommandTimeoutException: Command timed out after 500 millisecond(s) at com.acme.payments.cache.IdempotencyStore.checkAndSet(IdempotencyStore.java:57)",
+    "expected_commit": "COMMIT-b7c20e8",
+    "expected_runbook": "RB-02",
+    "expected_exception": "RedisCommandTimeoutException",
+    "contains_pii": true
+  },
+  {
+    "case_id": "EVAL-03",
+    "title": "Auth Gateway JWT Signature Failure After Key Rotation",
+    "service": "auth-gateway",
+    "raw_log": "2026-12-03T08:15:05Z ERROR [auth-gateway] client_ip=192.168.14.88 io.jsonwebtoken.security.SignatureException: JWT signature does not match locally computed signature. kid=key-2026-12 not found in JWKS cache at com.acme.auth.jwt.JwksKeyResolver.resolveSigningKey(JwksKeyResolver.java:42)",
+    "expected_commit": "COMMIT-c91d83a",
+    "expected_runbook": "RB-03",
+    "expected_exception": "SignatureException",
+    "contains_pii": true
+  },
+  {
+    "case_id": "EVAL-04",
+    "title": "Notification Worker Kafka Rebalance Loop",
+    "service": "notification-worker",
+    "raw_log": "2026-12-03T07:50:19Z CRITICAL [notification-worker] org.apache.kafka.clients.consumer.CommitFailedException: Commit cannot be completed since the group notif-dispatch-v2 has already rebalanced at com.acme.notif.consumer.EmailBatchListener.onMessages(EmailBatchListener.java:112)",
+    "expected_commit": "COMMIT-d30e44f",
+    "expected_runbook": "RB-04",
+    "expected_exception": "CommitFailedException",
+    "contains_pii": false
+  },
+  {
+    "case_id": "EVAL-05",
+    "title": "ML Feature API OOMKilled on Dense Matrix Allocation (with API key)",
+    "service": "ml-feature-api",
+    "raw_log": "2026-12-03T06:33:44Z ERROR [ml-feature-api] api_key=sk-live-9876543210abcdef123456 MemoryError: Unable to allocate 1.48 GiB for an array with shape (40000, 9600) in app/services/embedding_batcher.py:63 compute_dense_matrix",
+    "expected_commit": "COMMIT-e52a19b",
+    "expected_runbook": "RB-05",
+    "expected_exception": "MemoryError",
+    "contains_pii": true
+  },
+  {
+    "case_id": "EVAL-06",
+    "title": "Inventory PostgreSQL Deadlock on Multi-SKU Reservation",
+    "service": "inventory-service",
+    "raw_log": "2026-12-03T05:19:02Z ERROR [inventory-service] org.springframework.dao.CannotAcquireLockException: ERROR: deadlock detected while acquiring ShareLock in StockReservationService.reserveBatch(StockReservationService.java:71)",
+    "expected_commit": "COMMIT-f88c71d",
+    "expected_runbook": "RB-06",
+    "expected_exception": "CannotAcquireLockException",
+    "contains_pii": false
+  },
+  {
+    "case_id": "EVAL-07",
+    "title": "Search Indexer Qdrant Bulk Upsert ReadTimeout",
+    "service": "search-indexer",
+    "raw_log": "2026-12-03T04:08:55Z ERROR [search-indexer] httpx.ReadTimeout: Upstream vector DB Qdrant timed out after 2.0s during bulk upsert (batch_size=2500) in app/workers/qdrant_sync.py:98",
+    "expected_commit": "COMMIT-g12b90e",
+    "expected_runbook": "RB-07",
+    "expected_exception": "ReadTimeout",
+    "contains_pii": false
+  },
+  {
+    "case_id": "EVAL-08",
+    "title": "Order Service Slow Query & Transactional Boundary Warning",
+    "service": "order-service",
+    "raw_log": "2026-12-03T10:12:00Z WARN [order-service] Slow query alert: OrderRepository.findPendingWithLock took 18420ms; holding @Transactional boundary across external RestClient shipping-quote call in OrderCheckoutFacade.java:103",
+    "expected_commit": "COMMIT-a4f91c2",
+    "expected_runbook": "RB-01",
+    "expected_exception": "SlowQueryAlert",
+    "contains_pii": false
+  }
+]
