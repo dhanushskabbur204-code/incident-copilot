@@ -26,7 +26,7 @@ flowchart LR
 
 ---
 
-## Key Engineering Highlights (What Recruiters Look For)
+## Key Engineering Highlights 
 
 1. **Polyglot Microservice Architecture (Java 17 + Python FastAPI)**
    - `java-gateway/`: Zero-dependency Java 17 HTTP service (`HttpServer` + `HttpClient`, `record` models, `ConcurrentHashMap` lifecycle store) that deduplicates alert storms by normalized failure fingerprint (`OPEN` → `INVESTIGATING` → `RCA_READY` → `RESOLVED`).
